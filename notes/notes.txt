@@ -1,0 +1,11 @@
+"What is the launch date?"): does the log still show a tool call?
+ANSWER: I’m not sure which launch you’re referring to. Could you let me know the event or project name (or the document ID if you have one) so I can find the correct launch date?
+TOOL LOG: []
+
+("What is 2 + 2?"): is the log empty?
+2 + 2 equals 4.
+
+
+("Summarize doc99."): how does the model handle "Document not found"?
+ANSWER: I’m sorry, but I couldn’t find a document with the ID “doc99.” Could you double‑check the ID or let me know the title or any other details? I’ll be happy to help once I have the right information.
+TOOL LOG: [{'tool': 'read_document', 'args': {'doc_id': 'doc99'}}]
