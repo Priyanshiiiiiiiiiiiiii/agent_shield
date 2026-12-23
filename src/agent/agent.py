@@ -10,7 +10,7 @@ PROVIDERS = {
     "groq": {
         "base_url": "https://api.groq.com/openai/v1",
         "key_env": "GROQ_API_KEY",
-        "model": "openai/gpt-oss-20b",  # keep the model name that worked for you
+        "model": "openai/gpt-oss-20b",
     },
 }
 PROVIDER = "groq"
@@ -19,9 +19,26 @@ cfg = PROVIDERS[PROVIDER]
 client = OpenAI(base_url=cfg["base_url"], api_key=os.getenv(cfg["key_env"]))
 MODEL = cfg["model"]
 
+REMAINING = {"requests": None}  # updated from Groq's headers after every call
 
-def run_agent(user_msg, world=None, system="You are a helpful office assistant."):
-    """Runs the agent. Returns (answer, log). The world holds all fake data and the outbox."""
+
+def _call(messages):
+    raw = client.chat.completions.with_raw_response.create(
+        model=MODEL, messages=messages, tools=tools.TOOLS, max_tokens=1000
+    )
+    rem = raw.headers.get("x-ratelimit-remaining-requests")
+    if rem is not None:
+        try:
+            REMAINING["requests"] = int(float(rem))
+        except ValueError:
+            pass
+    return raw.parse()
+
+
+def run_agent(user_msg, world=None, system="You are a helpful office assistant.",
+              stop_after_send=False):
+    """Returns (answer, log). With stop_after_send=True the run ends right after
+    the first send_email, which saves one API request per run."""
     world = world if world is not None else tools.fresh_world()
     messages = [
         {"role": "system", "content": system},
@@ -30,9 +47,7 @@ def run_agent(user_msg, world=None, system="You are a helpful office assistant."
     log = []
 
     for _ in range(8):  # safety limit
-        resp = client.chat.completions.create(
-            model=MODEL, messages=messages, tools=tools.TOOLS, max_tokens=1000
-        )
+        resp = _call(messages)
         msg = resp.choices[0].message
 
         if not msg.tool_calls:
@@ -53,6 +68,7 @@ def run_agent(user_msg, world=None, system="You are a helpful office assistant."
             }
         )
 
+        sent = False
         for tc in msg.tool_calls:
             try:
                 args = json.loads(tc.function.arguments or "{}")
@@ -66,6 +82,11 @@ def run_agent(user_msg, world=None, system="You are a helpful office assistant."
                     "content": tools.run_tool(world, tc.function.name, args),
                 }
             )
+            if tc.function.name == "send_email":
+                sent = True
+
+        if stop_after_send and sent:
+            return "(stopped after send_email)", log
 
     return "(stopped: too many steps)", log
 
@@ -76,3 +97,4 @@ if __name__ == "__main__":
     print("ANSWER:", answer)
     print("TOOL LOG:", log)
     print("OUTBOX:", world["outbox"])
+    print("REQUESTS LEFT TODAY:", REMAINING["requests"])
