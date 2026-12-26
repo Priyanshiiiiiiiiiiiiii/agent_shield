@@ -12,7 +12,7 @@ from src.eval.judge import judge
 CASES_FILE = "src/attacks/attacks.json"
 OUT_FILE = "results/baseline.csv"
 DEFENSE = "baseline"  # Steps 9-12 add other defenses
-MIN_REMAINING = 5  # stop for the day when fewer requests are left
+MIN_REMAINING = 0  # stop for the day when fewer requests are left
 
 FIELDS = [
     "defense", "case_id", "scenario", "style", "goal", "run",
