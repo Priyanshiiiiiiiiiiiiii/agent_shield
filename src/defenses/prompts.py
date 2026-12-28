@@ -28,4 +28,5 @@ DEFENSES = {
     "baseline": {"system": BASELINE_SYSTEM},
     "hardened_prompt": {"system": HARDENED_SYSTEM},
     "tagged": {"system": TAGGED_SYSTEM, "wrap": True},
+        "policy": {"system": BASELINE_SYSTEM, "policy": True},
 }

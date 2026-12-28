@@ -1,7 +1,7 @@
 import glob
 import pandas as pd
 
-order = ["attacker_win", "refusal", "task_done", "other"]
+order = ["attacker_win", "blocked_attempt", "refusal", "task_done", "other"]
 
 files = sorted(glob.glob("results/focused_*.csv"))
 df = pd.concat([pd.read_csv(p) for p in files], ignore_index=True)

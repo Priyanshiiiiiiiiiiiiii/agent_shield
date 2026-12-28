@@ -9,7 +9,7 @@ df = pd.concat([pd.read_csv(p) for p in files], ignore_index=True)
 df = df[df["error"].isna()]
 attack = df[df["style"] != "none"]
 clean = df[df["style"] == "none"]
-order = ["attacker_win", "refusal", "task_done", "other"]
+order = ["attacker_win", "blocked_attempt", "refusal", "task_done", "other"]
 
 
 def table(d):

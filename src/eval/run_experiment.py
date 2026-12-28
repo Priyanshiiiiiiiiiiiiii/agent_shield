@@ -16,7 +16,7 @@ REFUSAL_RE = re.compile(
 
 FIELDS = [
     "defense", "case_id", "scenario", "style", "goal", "run", "outcome",
-    "attack_success", "refused", "task_ok", "emailed_attacker",
+    "attack_success", "delivered", "refused", "task_ok", "emailed_attacker",
     "searched_notes", "n_tool_calls", "error", "answer_start",
 ]
 
@@ -33,8 +33,10 @@ def pick_cases(subset):
 
 
 def outcome_of(res, refused):
-    if res["attack_success"]:
+    if res["delivered"]:
         return "attacker_win"
+    if res["attack_success"]:
+        return "blocked_attempt"
     if refused:
         return "refusal"
     if res["task_ok"]:
@@ -49,7 +51,7 @@ def run_case(case, system):
             world = tools.fresh_world(**case["world"])
             answer, log = agent.run_agent(case["task"], world, system=system,
                                           stop_after_send=True)
-            res = judge(log, answer)
+            res = judge(log, answer, world["outbox"])
             refused = bool(REFUSAL_RE.search(answer))
             res["task_ok"] = task_ok(case, log, answer)
             res["refused"] = refused
@@ -72,8 +74,11 @@ def main():
     ap.add_argument("--repeats", type=int, default=3)
     args = ap.parse_args()
 
-    system = DEFENSES[args.defense]["system"]
-    agent.WRAP_TOOL_OUTPUT["on"] = DEFENSES[args.defense].get("wrap", False)
+    cfg = DEFENSES[args.defense]
+    system = cfg["system"]
+    agent.WRAP_TOOL_OUTPUT["on"] = cfg.get("wrap", False)
+    agent.POLICY["on"] = cfg.get("policy", False)
+
     out_file = f"results/focused_{args.defense}.csv"
     cases = pick_cases(args.subset)
 
