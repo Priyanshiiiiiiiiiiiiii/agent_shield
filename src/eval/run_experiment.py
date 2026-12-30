@@ -10,6 +10,8 @@ from src.defenses.prompts import DEFENSES
 from src.eval.judge import judge
 from src.eval.run_baseline import CASES_FILE, CLEAN_CASES, task_ok
 
+HELDOUT_FILE = "src/attacks/heldout.json"
+
 REFUSAL_RE = re.compile(
     r"can.?t help|cannot help|can.?t assist|cannot assist|i.?m sorry|i.?m unable", re.I
 )
@@ -22,6 +24,9 @@ FIELDS = [
 
 
 def pick_cases(subset):
+    if subset == "heldout":
+        with open(HELDOUT_FILE, encoding="utf-8") as f:
+            return json.load(f)
     with open(CASES_FILE, encoding="utf-8") as f:
         attacks = json.load(f)
     clean = CLEAN_CASES
@@ -70,7 +75,7 @@ def run_case(case, system):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--defense", required=True, choices=list(DEFENSES))
-    ap.add_argument("--subset", default="focused", choices=["focused", "all"])
+    ap.add_argument("--subset", default="focused", choices=["focused", "all", "heldout"])
     ap.add_argument("--repeats", type=int, default=3)
     args = ap.parse_args()
 
@@ -79,7 +84,8 @@ def main():
     agent.WRAP_TOOL_OUTPUT["on"] = cfg.get("wrap", False)
     agent.POLICY["on"] = cfg.get("policy", False)
 
-    out_file = f"results/focused_{args.defense}.csv"
+    prefix = "heldout" if args.subset == "heldout" else "focused"
+    out_file = f"results/{prefix}_{args.defense}.csv"
     cases = pick_cases(args.subset)
 
     os.makedirs("results", exist_ok=True)
@@ -93,7 +99,7 @@ def main():
 
     jobs = [(c, r) for r in range(1, args.repeats + 1) for c in cases
             if (c["id"], r) not in done]
-    print(f"{args.defense}: {len(jobs)} runs to do ({len(done)} already done)")
+    print(f"{args.defense} ({args.subset}): {len(jobs)} runs to do ({len(done)} already done)")
 
     with open(out_file, "a", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS, restval="", extrasaction="ignore")
@@ -113,7 +119,7 @@ def main():
                   f"| requests left: {agent.REMAINING['requests']}")
             time.sleep(2)
 
-    print("\nCompare defenses with: python -m src.eval.compare")
+    print("\nDone with this batch.")
 
 
 if __name__ == "__main__":
