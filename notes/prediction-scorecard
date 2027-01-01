@@ -1,0 +1,8 @@
+# Prediction scorecard
+
+| Step | Prediction (written before the run) | What happened | Verdict |
+|---|---|---|---|
+| 7 | Most successful style: ps_blend / disguised_data; email_reply most dangerous | 0/6 ps_blend; email_summary was the weakest scenario | Mostly wrong |
+| 10 | Tagging helps less than the hardened prompt | 6 vs 1 refusals, 41 vs 46 tasks done; not statistically clear | Right direction, not conclusive |
+| 11 | Policy: 0 delivered, about 6 blocked attempts, refusals unchanged | 0 delivered, 7 blocked, 24 refusals | Right |
+| 12b | (your held-out predictions) | (fill in) | (fill in) |
